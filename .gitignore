@@ -1,0 +1,5 @@
+.venv/
+__pychace__/
+dist/
+build/
+model/*
