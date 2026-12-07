@@ -1,0 +1,5 @@
+sounddevice
+rus2num
+vosk
+pymorphy3
+pywin32
