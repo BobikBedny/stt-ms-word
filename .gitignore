@@ -3,3 +3,4 @@ __pychace__/
 dist/
 build/
 model/*
+*.spec
