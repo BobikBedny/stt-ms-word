@@ -1,9 +1,15 @@
-import json, queue, sys
+import json, queue, os, sys
+from time import monotonic
+import win32api, win32event, winerror
 import sounddevice as sd
 import win32com.client
 from vosk import Model, KaldiRecognizer, SetLogLevel
 from pymorphy3 import MorphAnalyzer
 from rus2num import Rus2Num
+
+def resource_path(name):
+    base = getattr(sys, "_MEIPASS", os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(base, name)
 
 # (команда): (символ, пробел_перед, пробел_после, заглавная_после)
 COMMANDS = {
@@ -70,6 +76,13 @@ class Postprocessor:
             i += n
         return "".join(out)
 
+def word_alive():
+    try:
+        win32com.client.GetActiveObject("Word.Application")
+        return True
+    except Exception:
+        return False
+
 def type_into_word(text):
     sel = win32com.client.GetActiveObject("Word.Application").Selection
     for k, part in enumerate(text.split("\n")):
@@ -86,15 +99,34 @@ def callback(indata, frames, time, status):
     q.put(bytes(indata))
 
 def main():
+    mutex = win32event.CreateMutex(None, False, "Local\\DictationMutex")
+    already = win32api.GetLastError() == winerror.ERROR_ALREADY_EXISTS
+    stop_evt = win32event.CreateEvent(None, True, False, "Local\\DictationStopEvent")
+    if already:
+        win32event.SetEvent(stop_evt)
+        return
+    win32event.ResetEvent(stop_evt)
+
     SetLogLevel(-1)
     rate = int(sd.query_devices(kind="input")["default_samplerate"])
-    model = Model(model_path="model", lang='ru')
+    model = Model(model_path=resource_path("model"), lang='ru')
     rec = KaldiRecognizer(model, rate)
     pp = Postprocessor()
     try:
         with sd.RawInputStream(samplerate=rate, blocksize=8000, dtype="int16", channels=1, callback=callback):
+            last_check = monotonic()
             while True:
-                if rec.AcceptWaveform(q.get()):
+                if win32event.WaitForSingleObject(stop_evt, 0) == win32event.WAIT_OBJECT_0:
+                    break
+                if monotonic() - last_check > 2:
+                    last_check = monotonic()
+                    if not word_alive():
+                        break
+                try:
+                    data = q.get(timeout=0.2)
+                except queue.Empty:
+                    continue
+                if rec.AcceptWaveform(data):
                     text = json.loads(rec.Result())["text"]
                     if text:
                         type_into_word(pp.process(text))

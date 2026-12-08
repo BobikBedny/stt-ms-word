@@ -22,7 +22,9 @@ echo [3/3] Building...
   --collect-all pymorphy3 --collect-all pymorphy3_dicts_ru ^
   --collect-all sounddevice --collect-all _sounddevice_data ^
   --collect-all vosk ^
-  --collect-all rus2num ^
+  --collect-all rus2num --collect-all natasha --collect-all yargy --collect-all razdel ^
+  --collect-all pymorphy2 --collect-all pymorphy2_dicts_ru --collect-all pymorphy2_dicts ^
+  --collect-all dawg_python --collect-all navec --collect-all slovnet --collect-all ipymarkup ^
   --hidden-import win32com --hidden-import win32com.client ^
   --hidden-import pythoncom --hidden-import pywintypes ^
   --add-data "model;model" dictate.py
