@@ -32,6 +32,8 @@ if errorlevel 1 goto err
 
 copy /y install.bat dist\ >nul
 if errorlevel 1 goto err
+copy /y uninstall.bat dist\ >nul
+if errorlevel 1 goto err
 xcopy /E /I /Y word_module dist\word_module >nul
 if errorlevel 1 goto err
 
